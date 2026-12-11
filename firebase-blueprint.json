@@ -1,0 +1,197 @@
+{
+  "entities": {
+    "UsulanProgram": {
+      "title": "UsulanProgram",
+      "description": "Data usulan program infrastruktur KPJM NTB TA 2028-2029 beserta koordinat sebaran titik lokasi.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID pengguna pemilik/penginput usulan."
+        },
+        "kategoriKode": {
+          "type": "string",
+          "enum": ["A", "B", "C"],
+          "description": "Kode sektor program (A: Sanitasi, B: Air Minum, C: Penataan Kawasan Strategis)."
+        },
+        "kategoriNama": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Nama lengkap kategori program sesuai Tabel 1."
+        },
+        "noUrut": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12,
+          "description": "Nomor urut kegiatan pada Tabel 1."
+        },
+        "kegiatan": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 350,
+          "description": "Nama Kegiatan/KRO/RO/Usulan Program."
+        },
+        "kabupatenKota": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "description": "Kabupaten/Kota administratif di Provinsi NTB."
+        },
+        "lokasi": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 250,
+          "description": "Lokasi rinci desa/kelurahan/kecamatan/kawasan."
+        },
+        "volume": {
+          "type": "number",
+          "description": "Nilai volume usulan (opsional jika belum tersedia)."
+        },
+        "satuan": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Satuan volume (KK, Unit, L/detik, SR, Kegiatan, M2, Ha, Kawasan)."
+        },
+        "alokasiRp1000": {
+          "type": "number",
+          "description": "Nilai alokasi anggaran dalam ribuan rupiah (Rp.1000)."
+        },
+        "tahunPengusulan": {
+          "type": "integer",
+          "enum": [2028, 2029],
+          "description": "Tahun pengusulan program (2028 atau 2029)."
+        },
+        "statusUsulan": {
+          "type": "string",
+          "enum": ["Usulan Baru", "Stok Program"],
+          "description": "Status usulan program."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Koordinat lintang titik lokasi di wilayah NTB."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Koordinat bujur titik lokasi di wilayah NTB."
+        },
+        "koordinatSumber": {
+          "type": "string",
+          "enum": ["belum_dipetakan", "peta_klik", "places_api", "manual_gps"],
+          "description": "Sumber penentuan titik koordinat lokasi."
+        },
+        "catatanLokasi": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Catatan tambahan terkait titik lokasi atau verifikasi lapangan."
+        },
+        "isPrioritas": {
+          "type": "boolean",
+          "description": "Menandakan usulan termasuk dalam 3 usulan prioritas kabupaten/kota."
+        },
+        "prioritasUrutan": {
+          "type": "integer",
+          "enum": [1, 2, 3],
+          "description": "Urutan peringkat prioritas (1, 2, atau 3) pada kabupaten/kota terkait."
+        },
+        "skorRc": {
+          "type": "number",
+          "description": "Skor Readiness Criteria (RC) usulan program pada rentang 0 hingga 100."
+        },
+        "isPrioritasBpbpk": {
+          "type": "boolean",
+          "description": "Menandakan usulan terpilih ke dalam 10 Usulan Prioritas BPBPK NTB."
+        },
+        "prioritasBpbpkUrutan": {
+          "type": "integer",
+          "enum": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "description": "Urutan peringkat (1 s.d. 10) pada 10 Usulan Prioritas BPBPK NTB."
+        },
+        "isMpCk": {
+          "type": "boolean",
+          "description": "Menandakan usulan terpilih ke dalam daftar MP-CK (maksimal 6 usulan)."
+        },
+        "mpCkUrutan": {
+          "type": "integer",
+          "enum": [1, 2, 3, 4, 5, 6],
+          "description": "Urutan peringkat (1 s.d. 6) pada daftar MP-CK 6 Usulan."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan dokumen (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan dokumen (server timestamp)."
+        }
+      },
+      "required": [
+        "ownerId",
+        "kategoriKode",
+        "kategoriNama",
+        "noUrut",
+        "kegiatan",
+        "kabupatenKota",
+        "lokasi",
+        "satuan",
+        "tahunPengusulan",
+        "statusUsulan",
+        "koordinatSumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Profil privat pengguna terautentikasi untuk menyimpan preferensi dan metadata ruang kerja.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "seededPdf2028": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "seededPdf2028", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/usulan/{usulanId}": {
+      "schema": {
+        "$ref": "#/entities/UsulanProgram"
+      },
+      "description": "Koleksi usulan program KPJM NTB TA 2028-2029 dan sebaran titik lokasinya."
+    },
+    "/users/{userId}/private/profile": {
+      "schema": {
+        "$ref": "#/entities/UserPrivateProfile"
+      },
+      "description": "Profil privat dan status impor awal milik pengguna."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "KPJM NTB — Input & Peta Usulan Program",
+  "description": "Aplikasi Input Data Usulan Program KPJM Provinsi Nusa Tenggara Barat TA. 2028–2029 dilengkapi pemetaan sebaran titik lokasi interaktif.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

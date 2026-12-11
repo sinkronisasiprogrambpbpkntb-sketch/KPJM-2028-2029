@@ -1,0 +1,188 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'sinkronisasiprogrambpbpkntb@gmail.com'
+      );
+    }
+
+    function isUsulanOwner() {
+      return isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    function isProfileOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidOptNumber(data, key, minVal, maxVal) {
+      return !(key in data) || data[key] == null || (
+        (data[key] is int || data[key] is float) &&
+        data[key] >= minVal &&
+        data[key] <= maxVal
+      );
+    }
+
+    function isValidOptString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (
+        data[key] is string && data[key].size() <= maxLen
+      );
+    }
+
+    function isValidUsulan(data) {
+      return data.keys().hasAll([
+          'ownerId', 'kategoriKode', 'kategoriNama', 'noUrut', 'kegiatan',
+          'kabupatenKota', 'lokasi', 'satuan', 'tahunPengusulan',
+          'statusUsulan', 'koordinatSumber', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'kategoriKode', 'kategoriNama', 'noUrut', 'kegiatan',
+          'kabupatenKota', 'lokasi', 'volume', 'satuan', 'alokasiRp1000',
+          'tahunPengusulan', 'statusUsulan', 'latitude', 'longitude',
+          'koordinatSumber', 'catatanLokasi', 'isPrioritas', 'prioritasUrutan',
+          'skorRc', 'isPrioritasBpbpk', 'prioritasBpbpkUrutan',
+          'isMpCk', 'mpCkUrutan',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.kategoriKode is string && data.kategoriKode in ['A', 'B', 'C']
+        && data.kategoriNama is string && data.kategoriNama.size() >= 5 && data.kategoriNama.size() <= 120
+        && data.noUrut is string && data.noUrut.size() >= 1 && data.noUrut.size() <= 12
+        && data.kegiatan is string && data.kegiatan.size() >= 3 && data.kegiatan.size() <= 350
+        && data.kabupatenKota is string && data.kabupatenKota.size() >= 3 && data.kabupatenKota.size() <= 80
+        && data.lokasi is string && data.lokasi.size() >= 2 && data.lokasi.size() <= 250
+        && data.satuan is string && data.satuan.size() <= 40
+        && data.tahunPengusulan is int && data.tahunPengusulan in [2028, 2029]
+        && data.statusUsulan is string && data.statusUsulan in ['Usulan Baru', 'Stok Program']
+        && data.koordinatSumber is string && data.koordinatSumber in ['belum_dipetakan', 'peta_klik', 'places_api', 'manual_gps']
+        && isValidOptNumber(data, 'volume', 0, 100000000)
+        && isValidOptNumber(data, 'alokasiRp1000', 0, 100000000000)
+        && isValidOptNumber(data, 'latitude', -10.5, -7.0)
+        && isValidOptNumber(data, 'longitude', 115.0, 120.5)
+        && isValidOptNumber(data, 'skorRc', 0, 100)
+        && isValidOptString(data, 'catatanLokasi', 300)
+        && (!('isPrioritas' in data) || data.isPrioritas == null || data.isPrioritas is bool)
+        && (!('prioritasUrutan' in data) || data.prioritasUrutan == null || (data.prioritasUrutan is int && data.prioritasUrutan >= 1 && data.prioritasUrutan <= 3))
+        && (!('isPrioritasBpbpk' in data) || data.isPrioritasBpbpk == null || data.isPrioritasBpbpk is bool)
+        && (!('prioritasBpbpkUrutan' in data) || data.prioritasBpbpkUrutan == null || (data.prioritasBpbpkUrutan is int && data.prioritasBpbpkUrutan >= 1 && data.prioritasBpbpkUrutan <= 10))
+        && (!('isMpCk' in data) || data.isMpCk == null || data.isMpCk is bool)
+        && (!('mpCkUrutan' in data) || data.mpCkUrutan == null || (data.mpCkUrutan is int && data.mpCkUrutan >= 1 && data.mpCkUrutan <= 6))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'seededPdf2028', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'seededPdf2028', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.seededPdf2028 is bool
+        && isValidOptString(data, 'displayName', 120)
+        && isValidOptString(data, 'email', 180)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: usulan ---
+    match /usulan/{usulanId} {
+      allow get: if isSignedIn() && isValidId(usulanId) && (isUsulanOwner() || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(usulanId)
+        && isValidUsulan(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(usulanId)
+        && isValidUsulan(incoming())
+        && (isUsulanOwner() || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'kategoriKode', 'kategoriNama', 'noUrut', 'kegiatan',
+            'kabupatenKota', 'lokasi', 'volume', 'satuan', 'alokasiRp1000',
+            'tahunPengusulan', 'statusUsulan', 'latitude', 'longitude',
+            'koordinatSumber', 'catatanLokasi', 'isPrioritas', 'prioritasUrutan',
+            'skorRc', 'isPrioritasBpbpk', 'prioritasBpbpkUrutan',
+            'isMpCk', 'mpCkUrutan', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'latitude', 'longitude', 'koordinatSumber', 'catatanLokasi', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'isPrioritas', 'prioritasUrutan', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'isPrioritasBpbpk', 'prioritasBpbpkUrutan', 'skorRc', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'isMpCk', 'mpCkUrutan', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerified()
+        && isValidId(usulanId)
+        && (isUsulanOwner() || isAdmin());
+    }
+
+    // --- Collection: users/{userId}/private/profile ---
+    match /users/{userId}/private/profile {
+      allow get: if isValidId(userId) && (isProfileOwner(userId) || isAdmin());
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isProfileOwner(userId)
+        && isValidUserPrivateProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isProfileOwner(userId)
+        && isValidUserPrivateProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'seededPdf2028', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}
